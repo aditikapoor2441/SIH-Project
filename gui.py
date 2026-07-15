@@ -482,6 +482,7 @@ def register_patient():
         return
 
     result = response.json()
+    print("POST Response:", result)
 
         # =====================================
     # RETURNING PATIENT
@@ -495,11 +496,11 @@ def register_patient():
 
             f"""Patient already exists.
 
-Patient ID:
-{result['patient_id']}
+            Patient ID:
+            {result['patient_id']}
 
-Welcome back
-{result['name']}"""
+            Welcome back
+            {result['name']}"""
 
         )
 
@@ -512,19 +513,24 @@ Welcome back
     # NEW PATIENT
     # =====================================
 
-    patient_id = generate_patient_id()
+    insert_id = result["insert_id"]
+
+    patient_id = generate_patient_id(insert_id)
 
     insert_id = result["insert_id"]
 
+    print("Insert ID:", insert_id)
+    print("Generated Patient ID:", patient_id)
+
     update = requests.put(
+    f"{API_URL}/update-patient-id/{insert_id}",
+    params={
+        "patient_id": patient_id
+    }
+)
 
-        f"{API_URL}/update-patient-id/{insert_id}",
-
-        params={
-            "patient_id": patient_id
-        }
-
-    )
+    print("PUT Status:", update.status_code)
+    print("PUT Response:", update.text)
 
     if update.status_code != 200:
 
