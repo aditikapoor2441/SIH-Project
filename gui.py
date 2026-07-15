@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+import requests
 
 from patient import PatientDetails
 
@@ -11,35 +12,23 @@ from validation import (
     validate_address
 )
 
-from database import (
-    create_tables,
-    insert_patient,
-    exact_patient_exists,
-    search_name,
-    search_id,
-    search_phone,
-    get_all_patients,
-    delete_patient,
-    update_patient
-)
-
 from id_generator import generate_patient_id
 
 
-# ==========================================
-# Create Database
-# ==========================================
+# ============================================
+# API CONFIG
+# ============================================
 
-create_tables()
+API_URL = "http://127.0.0.1:8001"
 
 
-# ==========================================
-# Main Window
-# ==========================================
+# ============================================
+# WINDOW
+# ============================================
 
 root = tk.Tk()
 
-root.title("Hospital Management System")
+root.title("QueueCare Hospital Management")
 
 root.geometry("1200x700")
 
@@ -48,9 +37,9 @@ root.configure(bg="#ECECEC")
 root.resizable(False, False)
 
 
-# ==========================================
-# Style
-# ==========================================
+# ============================================
+# STYLE
+# ============================================
 
 style = ttk.Style()
 
@@ -68,14 +57,14 @@ style.configure(
 )
 
 
-# ==========================================
-# Sidebar
-# ==========================================
+# ============================================
+# SIDEBAR
+# ============================================
 
 sidebar = tk.Frame(
     root,
-    bg="#1E3A5F",
-    width=220
+    width=220,
+    bg="#0F4C81"
 )
 
 sidebar.pack(
@@ -86,10 +75,10 @@ sidebar.pack(
 
 title = tk.Label(
     sidebar,
-    text="🏥\nHospital\nManagement",
-    bg="#1E3A5F",
+    text="🏥\nQueueCare",
+    font=("Arial", 20, "bold"),
     fg="white",
-    font=("Arial", 18, "bold"),
+    bg="#0F4C81",
     justify="center"
 )
 
@@ -98,9 +87,9 @@ title.pack(
 )
 
 
-# ==========================================
-# Main Area
-# ==========================================
+# ============================================
+# MAIN AREA
+# ============================================
 
 main_frame = tk.Frame(
     root,
@@ -114,10 +103,6 @@ main_frame.pack(
 )
 
 
-# ==========================================
-# Frames
-# ==========================================
-
 register_frame = tk.Frame(main_frame, bg="white")
 
 search_frame = tk.Frame(main_frame, bg="white")
@@ -127,9 +112,9 @@ patients_frame = tk.Frame(main_frame, bg="white")
 stats_frame = tk.Frame(main_frame, bg="white")
 
 
-# ==========================================
-# Hide All Frames
-# ==========================================
+# ============================================
+# HIDE ALL PAGES
+# ============================================
 
 def hide_frames():
 
@@ -142,9 +127,9 @@ def hide_frames():
     stats_frame.pack_forget()
 
 
-# ==========================================
-# Show Register Page
-# ==========================================
+# ============================================
+# SHOW PAGES
+# ============================================
 
 def show_register():
 
@@ -156,10 +141,6 @@ def show_register():
     )
 
 
-# ==========================================
-# Show Search Page
-# ==========================================
-
 def show_search():
 
     hide_frames()
@@ -169,10 +150,6 @@ def show_search():
         expand=True
     )
 
-
-# ==========================================
-# Show Patients Page
-# ==========================================
 
 def show_patients():
 
@@ -184,10 +161,6 @@ def show_patients():
     )
 
 
-# ==========================================
-# Show Statistics Page
-# ==========================================
-
 def show_stats():
 
     hide_frames()
@@ -197,165 +170,217 @@ def show_stats():
         expand=True
     )
 
-# ==========================================
-# Sidebar Buttons
-# ==========================================
+# ============================================
+# SIDEBAR BUTTONS
+# ============================================
 
 button_font = ("Arial", 12, "bold")
 
-register_btn = tk.Button(
+tk.Button(
     sidebar,
-    text="📝 Register Patient",
+    text="📝 Register",
     font=button_font,
-    bg="#4CAF50",
+    bg="#2E8B57",
     fg="white",
     relief="flat",
     command=show_register
-)
-register_btn.pack(fill="x", padx=15, pady=8)
+).pack(fill="x", padx=15, pady=8)
 
-search_btn = tk.Button(
+tk.Button(
     sidebar,
-    text="🔍 Search Patient",
+    text="🔍 Search",
     font=button_font,
-    bg="#2196F3",
+    bg="#1976D2",
     fg="white",
     relief="flat",
     command=show_search
-)
-search_btn.pack(fill="x", padx=15, pady=8)
+).pack(fill="x", padx=15, pady=8)
 
-patients_btn = tk.Button(
+tk.Button(
     sidebar,
-    text="📋 All Patients",
+    text="📋 Patients",
     font=button_font,
-    bg="#FF9800",
+    bg="#F57C00",
     fg="white",
     relief="flat",
     command=show_patients
-)
-patients_btn.pack(fill="x", padx=15, pady=8)
+).pack(fill="x", padx=15, pady=8)
 
-stats_btn = tk.Button(
+tk.Button(
     sidebar,
     text="📊 Statistics",
     font=button_font,
-    bg="#9C27B0",
+    bg="#8E24AA",
     fg="white",
     relief="flat",
     command=show_stats
-)
-stats_btn.pack(fill="x", padx=15, pady=8)
+).pack(fill="x", padx=15, pady=8)
 
-exit_btn = tk.Button(
+tk.Button(
     sidebar,
     text="❌ Exit",
     font=button_font,
-    bg="#F44336",
+    bg="#D32F2F",
     fg="white",
     relief="flat",
     command=root.destroy
-)
-exit_btn.pack(fill="x", padx=15, pady=8)
+).pack(fill="x", padx=15, pady=8)
 
 
-# ==========================================
+# ============================================
 # REGISTER PAGE
-# ==========================================
+# ============================================
 
-title = tk.Label(
+heading = tk.Label(
     register_frame,
     text="Patient Registration",
     font=("Arial", 24, "bold"),
     bg="white"
 )
-title.pack(pady=20)
+
+heading.pack(pady=20)
 
 
-form = tk.Frame(register_frame, bg="white")
-form.pack(pady=10)
+form = tk.Frame(
+    register_frame,
+    bg="white"
+)
+
+form.pack(pady=15)
 
 
-# ---------------- Name ----------------
+# --------------------------------------------
+# Full Name
+# --------------------------------------------
 
 tk.Label(
     form,
     text="Full Name",
-    font=("Arial", 12),
-    bg="white"
+    bg="white",
+    font=("Arial", 12)
 ).grid(row=0, column=0, sticky="w", pady=10)
 
-name_entry = tk.Entry(form, width=40, font=("Arial", 11))
-name_entry.grid(row=0, column=1)
+name_entry = tk.Entry(
+    form,
+    width=40,
+    font=("Arial", 11)
+)
+
+name_entry.grid(row=0, column=1, padx=15)
 
 
-# ---------------- Age ----------------
+# --------------------------------------------
+# Age
+# --------------------------------------------
 
 tk.Label(
     form,
     text="Age",
-    font=("Arial", 12),
-    bg="white"
+    bg="white",
+    font=("Arial", 12)
 ).grid(row=1, column=0, sticky="w", pady=10)
 
-age_entry = tk.Entry(form, width=40, font=("Arial", 11))
-age_entry.grid(row=1, column=1)
+age_entry = tk.Entry(
+    form,
+    width=40,
+    font=("Arial", 11)
+)
+
+age_entry.grid(row=1, column=1, padx=15)
 
 
-# ---------------- Gender ----------------
+# --------------------------------------------
+# Gender
+# --------------------------------------------
 
 tk.Label(
     form,
     text="Gender",
-    font=("Arial", 12),
-    bg="white"
+    bg="white",
+    font=("Arial", 12)
 ).grid(row=2, column=0, sticky="w", pady=10)
 
 gender_combo = ttk.Combobox(
     form,
     values=["Male", "Female"],
-    state="readonly",
-    width=37
+    width=37,
+    state="readonly"
 )
-gender_combo.grid(row=2, column=1)
+
+gender_combo.grid(row=2, column=1, padx=15)
 
 
-# ---------------- Phone ----------------
+# --------------------------------------------
+# Contact Number
+# --------------------------------------------
 
 tk.Label(
     form,
     text="Phone Number",
-    font=("Arial", 12),
-    bg="white"
+    bg="white",
+    font=("Arial", 12)
 ).grid(row=3, column=0, sticky="w", pady=10)
 
-contact_entry = tk.Entry(form, width=40, font=("Arial", 11))
-contact_entry.grid(row=3, column=1)
+contact_entry = tk.Entry(
+    form,
+    width=40,
+    font=("Arial", 11)
+)
+
+contact_entry.grid(row=3, column=1, padx=15)
 
 
-# ---------------- Address ----------------
+# --------------------------------------------
+# Address
+# --------------------------------------------
 
 tk.Label(
     form,
     text="Address",
-    font=("Arial", 12),
-    bg="white"
+    bg="white",
+    font=("Arial", 12)
 ).grid(row=4, column=0, sticky="w", pady=10)
 
-address_entry = tk.Entry(form, width=40, font=("Arial", 11))
-address_entry.grid(row=4, column=1)
+address_entry = tk.Entry(
+    form,
+    width=40,
+    font=("Arial", 11)
+)
 
-# ==========================================
-# Register Patient Logic
-# ==========================================
+address_entry.grid(row=4, column=1, padx=15)
+
+
+# --------------------------------------------
+# Reason for Visit
+# --------------------------------------------
+
+tk.Label(
+    form,
+    text="Reason for Visit",
+    bg="white",
+    font=("Arial", 12)
+).grid(row=5, column=0, sticky="w", pady=10)
+
+reason_entry = tk.Entry(
+    form,
+    width=40,
+    font=("Arial", 11)
+)
+
+reason_entry.grid(row=5, column=1, padx=15)
+
+# ============================================
+# REGISTER PATIENT
+# ============================================
 
 def clear_form():
-    """Clear all registration fields."""
+
     name_entry.delete(0, tk.END)
     age_entry.delete(0, tk.END)
     gender_combo.set("")
     contact_entry.delete(0, tk.END)
     address_entry.delete(0, tk.END)
+    reason_entry.delete(0, tk.END)
 
 
 def register_patient():
@@ -365,176 +390,286 @@ def register_patient():
     gender = gender_combo.get().strip()
     contact = contact_entry.get().strip()
     address = address_entry.get().strip()
+    reason = reason_entry.get().strip()
 
-    # ---------------- Validation ----------------
+    validators = [
 
-    checks = [
         validate_name(name),
+
         validate_age(age),
+
         validate_gender(gender),
+
         validate_contact(contact),
+
         validate_address(address)
+
     ]
 
-    for valid, message in checks:
+    for valid, msg in validators:
+
         if not valid:
+
             messagebox.showerror(
                 "Invalid Input",
-                message
+                msg
             )
+
             return
 
-    # ---------------- Create Patient Object ----------------
+    payload = {
 
-    patient = PatientDetails(
-        name=name,
-        age=int(age),
-        gender=gender,
-        contact=contact,
-        address=address
-    )
+        "name": name,
 
-    # ---------------- Duplicate Check ----------------
+        "age": int(age),
 
-    existing = exact_patient_exists(patient)
+        "gender": gender,
 
-    if existing:
+        "contact": contact,
 
-        messagebox.showinfo(
-            "Existing Patient",
-            f"This patient already exists.\n\n"
-            f"Patient ID:\n{existing[0]}"
+        "address": address,
+
+        "reason_for_visit": reason
+
+    }
+
+    try:
+
+        response = requests.post(
+
+            f"{API_URL}/save-patient",
+
+            json=payload,
+
+            timeout=10
+
+        )
+
+    except requests.exceptions.ConnectionError:
+
+        messagebox.showerror(
+
+            "Connection Error",
+
+            "Could not connect to QueueCare API."
+
         )
 
         return
 
-    # ---------------- Generate Patient ID ----------------
+    except Exception as e:
+
+        messagebox.showerror(
+
+            "Error",
+
+            str(e)
+
+        )
+
+        return
+
+    if response.status_code != 200:
+
+        messagebox.showerror(
+
+            "Server Error",
+
+            response.text
+
+        )
+
+        return
+
+    result = response.json()
+
+        # =====================================
+    # RETURNING PATIENT
+    # =====================================
+
+    if result["status"] == "returning_patient":
+
+        messagebox.showinfo(
+
+            "Returning Patient",
+
+            f"""Patient already exists.
+
+Patient ID:
+{result['patient_id']}
+
+Welcome back
+{result['name']}"""
+
+        )
+
+        clear_form()
+
+        return
+
+
+    # =====================================
+    # NEW PATIENT
+    # =====================================
 
     patient_id = generate_patient_id()
 
-    # ---------------- Save ----------------
+    insert_id = result["insert_id"]
 
-    insert_patient(
-        patient_id,
-        patient
+    update = requests.put(
+
+        f"{API_URL}/update-patient-id/{insert_id}",
+
+        params={
+            "patient_id": patient_id
+        }
+
     )
 
+    if update.status_code != 200:
+
+        messagebox.showerror(
+
+            "Error",
+
+            "Could not update Patient ID."
+
+        )
+
+        return
+
     messagebox.showinfo(
-        "Registration Successful",
-        f"Patient Registered Successfully!\n\n"
-        f"Patient ID:\n\n{patient_id}"
+
+        "Success",
+
+        f"""Patient Registered Successfully!
+
+Patient ID
+
+{patient_id}"""
+
     )
 
     clear_form()
 
 
-# ==========================================
-# Register Button
-# ==========================================
+# ============================================
+# REGISTER BUTTON
+# ============================================
 
 register_button = tk.Button(
+
     register_frame,
+
     text="Register Patient",
+
     command=register_patient,
-    font=("Arial", 13, "bold"),
-    bg="#4CAF50",
+
+    bg="#2E8B57",
+
     fg="white",
-    width=20,
-    height=2,
-    relief="flat",
-    cursor="hand2"
+
+    font=("Arial",13,"bold"),
+
+    width=22,
+
+    height=2
+
 )
 
 register_button.pack(
-    pady=25
+    pady=30
 )
 
-
-# ==========================================
-# Register Page Footer
-# ==========================================
-
-footer = tk.Label(
-    register_frame,
-    text="All patient information is stored securely in the hospital database.",
-    bg="white",
-    fg="gray40",
-    font=("Arial", 10)
-)
-
-footer.pack(
-    side="bottom",
-    pady=20
-)
-
-# ==========================================
+# ============================================
 # SEARCH PAGE
-# ==========================================
+# ============================================
 
-search_title = tk.Label(
+search_heading = tk.Label(
     search_frame,
     text="Search Patient",
     font=("Arial", 24, "bold"),
     bg="white"
 )
 
-search_title.pack(pady=20)
+search_heading.pack(pady=20)
 
 
-search_box = tk.Frame(
+search_form = tk.Frame(
     search_frame,
     bg="white"
 )
 
-search_box.pack(pady=10)
+search_form.pack(pady=20)
 
 
 tk.Label(
-    search_box,
-    text="Search",
-    bg="white",
-    font=("Arial",12)
+    search_form,
+    text="Search By",
+    font=("Arial",12),
+    bg="white"
 ).grid(row=0,column=0,padx=10)
 
 
-search_entry = tk.Entry(
-    search_box,
-    width=40,
-    font=("Arial",11)
-)
+search_option = ttk.Combobox(
 
-search_entry.grid(row=0,column=1,padx=10)
+    search_form,
 
-
-search_type = ttk.Combobox(
-    search_box,
     values=[
+
         "Patient ID",
-        "Name",
-        "Phone"
+
+        "Phone Number"
+
     ],
+
     state="readonly",
-    width=15
+
+    width=18
+
 )
 
-search_type.current(0)
+search_option.current(0)
 
-search_type.grid(row=0,column=2,padx=10)
+search_option.grid(row=0,column=1,padx=10)
 
 
-results = tk.Text(
+search_entry = tk.Entry(
+
+    search_form,
+
+    width=35,
+
+    font=("Arial",11)
+
+)
+
+search_entry.grid(row=0,column=2,padx=10)
+
+
+result_box = tk.Text(
+
     search_frame,
-    width=90,
-    height=20,
+
+    width=80,
+
+    height=18,
+
     font=("Consolas",11)
+
 )
 
-results.pack(pady=20)
+result_box.pack(
+    pady=20
+)
 
+# ============================================
+# SEARCH FUNCTION
+# ============================================
 
 def search_patient():
 
-    results.delete(
+    result_box.delete(
         "1.0",
         tk.END
     )
@@ -542,80 +677,119 @@ def search_patient():
     value = search_entry.get().strip()
 
     if value == "":
+
         messagebox.showerror(
+
             "Error",
-            "Please enter something to search."
+
+            "Enter something to search."
+
         )
+
         return
 
-    option = search_type.get()
+    option = search_option.get()
 
-    if option == "Patient ID":
+    try:
 
-        patient = search_id(value)
+        if option == "Patient ID":
 
-        if not patient:
+            response = requests.get(
 
-            results.insert(
-                tk.END,
-                "No patient found."
+                f"{API_URL}/get-patient/{value}"
+
             )
 
-            return
+            if response.status_code != 200:
 
-        patients = [patient]
+                raise Exception("Server Error")
 
-    elif option == "Phone":
+            data = response.json()
 
-        patient = search_phone(value)
+            if data["status"] == "error":
 
-        if not patient:
+                result_box.insert(
 
-            results.insert(
+                    tk.END,
+
+                    "Patient not found."
+
+                )
+
+                return
+
+            patient = data["patient"]
+
+            result_box.insert(
+
                 tk.END,
-                "No patient found."
-            )
 
-            return
+f"""Patient ID : {patient['patient_id']}
 
-        patients = [patient]
+Name       : {patient['name']}
 
-    else:
+Age        : {patient['age']}
 
-        patients = search_name(value)
+Gender     : {patient['gender']}
 
-        if len(patients)==0:
-
-            results.insert(
-                tk.END,
-                "No patients found."
-            )
-
-            return
-    for patient in patients:
-
-        results.insert(
-            tk.END,
-            f"""
-========================================
-
-Database ID : {patient[0]}
-
-Patient ID  : {patient[1]}
-
-Name        : {patient[2]}
-
-Age         : {patient[3]}
-
-Gender      : {patient[4]}
-
-Phone       : {patient[5]}
-
-Address     : {patient[6]}
-
-========================================
-
+Phone      : {patient['contact']}
 """
+
+            )
+
+        else:
+
+            response = requests.get(
+
+                f"{API_URL}/check-patient/{value}"
+
+            )
+
+            if response.status_code != 200:
+
+                raise Exception("Server Error")
+
+            data = response.json()
+
+            if data["status"] == "not_found":
+
+                result_box.insert(
+
+                    tk.END,
+
+                    "Patient not found."
+
+                )
+
+                return
+
+            result_box.insert(
+
+                tk.END,
+
+f"""Name
+
+Age
+
+Gender
+
+Contact
+
+Address
+
+{data['patient_id']}
+"""
+
+            )
+
+    except Exception as e:
+
+        messagebox.showerror(
+
+            "Error",
+
+            str(e)
+
         )
 
 
@@ -627,30 +801,30 @@ search_button = tk.Button(
 
     command=search_patient,
 
-    bg="#2196F3",
+    bg="#1976D2",
 
     fg="white",
 
     font=("Arial",12,"bold"),
 
-    width=15
+    width=18
 
 )
 
 search_button.pack()
 
-# ==========================================
+# ============================================
 # ALL PATIENTS PAGE
-# ==========================================
+# ============================================
 
-patients_title = tk.Label(
+patients_heading = tk.Label(
     patients_frame,
     text="All Registered Patients",
-    font=("Arial", 24, "bold"),
+    font=("Arial",24,"bold"),
     bg="white"
 )
 
-patients_title.pack(pady=20)
+patients_heading.pack(pady=20)
 
 
 table_frame = tk.Frame(
@@ -675,40 +849,93 @@ scrollbar.pack(
 
 
 patient_table = ttk.Treeview(
+
     table_frame,
-    yscrollcommand=scrollbar.set,
+
     columns=(
+
         "Patient ID",
         "Name",
         "Age",
         "Gender",
-        "Phone",
+        "Contact",
         "Address"
+
     ),
-    show="headings"
+
+    show="headings",
+
+    yscrollcommand=scrollbar.set
+
 )
 
-scrollbar.config(command=patient_table.yview)
+scrollbar.config(
+    command=patient_table.yview
+)
 
 
-# -----------------------
-# Headings
-# -----------------------
+patient_table.heading(
+    "Patient ID",
+    text="Patient ID"
+)
 
-patient_table.heading("Patient ID", text="Patient ID")
-patient_table.heading("Name", text="Name")
-patient_table.heading("Age", text="Age")
-patient_table.heading("Gender", text="Gender")
-patient_table.heading("Phone", text="Phone")
-patient_table.heading("Address", text="Address")
+patient_table.heading(
+    "Name",
+    text="Name"
+)
+
+patient_table.heading(
+    "Age",
+    text="Age"
+)
+
+patient_table.heading(
+    "Gender",
+    text="Gender"
+)
+
+patient_table.heading(
+    "Contact",
+    text="Phone"
+)
+
+patient_table.heading(
+    "Address",
+    text="Address"
+)
 
 
-patient_table.column("Patient ID", width=150)
-patient_table.column("Name", width=180)
-patient_table.column("Age", width=60, anchor="center")
-patient_table.column("Gender", width=80, anchor="center")
-patient_table.column("Phone", width=130)
-patient_table.column("Address", width=250)
+patient_table.column(
+    "Patient ID",
+    width=150
+)
+
+patient_table.column(
+    "Name",
+    width=180
+)
+
+patient_table.column(
+    "Age",
+    width=70,
+    anchor="center"
+)
+
+patient_table.column(
+    "Gender",
+    width=90,
+    anchor="center"
+)
+
+patient_table.column(
+    "Contact",
+    width=140
+)
+
+patient_table.column(
+    "Address",
+    width=260
+)
 
 
 patient_table.pack(
@@ -716,46 +943,100 @@ patient_table.pack(
     expand=True
 )
 
-
-# ==========================================
-# Load Patients
-# ==========================================
+# ============================================
+# LOAD ALL PATIENTS FROM API
+# ============================================
 
 def load_patients():
 
     for row in patient_table.get_children():
+
         patient_table.delete(row)
 
-    patients = get_all_patients()
+    try:
 
-    for patient in patients:
+        response = requests.get(
 
-        patient_table.insert(
-            "",
-            "end",
-            values=(
-                patient[1],   # Patient ID
-                patient[2],   # Name
-                patient[3],   # Age
-                patient[4],   # Gender
-                patient[5],   # Phone
-                patient[6]    # Address
-            )
+            f"{API_URL}/all-patients"
+
         )
 
+    except Exception as e:
 
-# ==========================================
-# Refresh Button
-# ==========================================
+        messagebox.showerror(
+
+            "Connection Error",
+
+            str(e)
+
+        )
+
+        return
+
+    if response.status_code != 200:
+
+        messagebox.showerror(
+
+            "Error",
+
+            response.text
+
+        )
+
+        return
+
+    data = response.json()
+
+    if data["status"] != "success":
+
+        return
+
+    for patient in data["patients"]:
+
+        patient_table.insert(
+
+            "",
+
+            tk.END,
+
+            values=(
+
+                patient["patient_id"],
+
+                patient["name"],
+
+                patient["age"],
+
+                patient["gender"],
+
+                patient["contact"],
+
+                patient["address"]
+
+            )
+
+        )
+
+        # ============================================
+# REFRESH TABLE
+# ============================================
 
 refresh_button = tk.Button(
+
     patients_frame,
-    text="Refresh Table",
+
+    text="Refresh",
+
     command=load_patients,
-    bg="#4CAF50",
+
+    bg="#2E8B57",
+
     fg="white",
-    font=("Arial", 12, "bold"),
+
+    font=("Arial",12,"bold"),
+
     width=18
+
 )
 
 refresh_button.pack(
@@ -763,47 +1044,9 @@ refresh_button.pack(
 )
 
 
-# ==========================================
-# Double Click Patient
-# ==========================================
-
-def show_selected_patient(event):
-
-    selected = patient_table.focus()
-
-    if not selected:
-        return
-
-    values = patient_table.item(selected)["values"]
-
-    messagebox.showinfo(
-        "Patient Details",
-
-        f"""
-Patient ID : {values[0]}
-
-Name       : {values[1]}
-
-Age        : {values[2]}
-
-Gender     : {values[3]}
-
-Phone      : {values[4]}
-
-Address    : {values[5]}
-"""
-    )
-
-
-patient_table.bind(
-    "<Double-1>",
-    show_selected_patient
-)
-
-
-# ==========================================
-# Update Table Every Time Page Opens
-# ==========================================
+# ============================================
+# SHOW PATIENTS PAGE
+# ============================================
 
 def show_patients():
 
@@ -812,49 +1055,269 @@ def show_patients():
     load_patients()
 
     patients_frame.pack(
+
         fill="both",
+
         expand=True
+
     )
 
-# ==========================================
-# Statistics Page
-# ==========================================
+    # ============================================
+# SHOW COMPLETE PATIENT DETAILS
+# ============================================
 
-stats_title = tk.Label(
-    stats_frame,
-    text="Hospital Statistics",
-    font=("Arial", 24, "bold"),
-    bg="white"
+def show_patient_details(event):
+
+    selected = patient_table.focus()
+
+    if not selected:
+        return
+
+    values = patient_table.item(selected)["values"]
+
+    patient_id = values[0]
+
+    try:
+
+        response = requests.get(
+            f"{API_URL}/get-patient/{patient_id}"
+        )
+
+    except Exception as e:
+
+        messagebox.showerror(
+            "Connection Error",
+            str(e)
+        )
+
+        return
+
+    if response.status_code != 200:
+
+        messagebox.showerror(
+            "Error",
+            response.text
+        )
+
+        return
+
+    data = response.json()
+
+    if data["status"] != "success":
+
+        messagebox.showerror(
+            "Error",
+            "Patient not found."
+        )
+
+        return
+
+    patient = data["patient"]
+
+    history = ""
+
+    for visit in patient["visit_history"]:
+
+        history += (
+            f"Visit {visit['visit_number']}\n"
+            f"Reason : {visit['reason_for_visit']}\n"
+            f"Date   : {visit['visited_at']}\n\n"
+        )
+
+    if history == "":
+        history = "No Visit History"
+
+    messagebox.showinfo(
+
+        "Patient Details",
+
+f"""
+Patient ID : {patient['patient_id']}
+
+Name : {patient['name']}
+
+Age : {patient['age']}
+
+Gender : {patient['gender']}
+
+Phone : {patient['contact']}
+
+Address : {patient['address']}
+
+Total Visits : {patient['total_visits']}
+
+----------------------------
+
+Visit History
+
+{history}
+"""
+    )
+
+
+patient_table.bind(
+    "<Double-1>",
+    show_patient_details)
+
+# ============================================
+# DELETE PATIENT
+# ============================================
+
+def delete_selected_patient():
+
+    selected = patient_table.focus()
+
+    if not selected:
+
+        messagebox.showerror(
+
+            "Error",
+
+            "Please select a patient."
+
+        )
+
+        return
+
+    values = patient_table.item(selected)["values"]
+
+    patient_id = values[0]
+
+    answer = messagebox.askyesno(
+
+        "Delete Patient",
+
+        f"Delete Patient\n\n{patient_id} ?"
+
+    )
+
+    if not answer:
+
+        return
+
+    response = requests.delete(
+
+        f"{API_URL}/delete-patient/{patient_id}"
+
+    )
+
+    if response.status_code != 200:
+
+        messagebox.showerror(
+
+            "Error",
+
+            response.text
+
+        )
+
+        return
+
+    load_patients()
+
+    messagebox.showinfo(
+
+        "Success",
+
+        "Patient Deleted Successfully."
+
+    )
+
+
+delete_button = tk.Button(
+
+    patients_frame,
+
+    text="Delete Selected",
+
+    bg="#D32F2F",
+
+    fg="white",
+
+    font=("Arial",12,"bold"),
+
+    width=18,
+
+    command=delete_selected_patient
+
 )
 
-stats_title.pack(pady=20)
+delete_button.pack(
+    pady=10
+)
+
+# ============================================
+# STATISTICS PAGE
+# ============================================
+
+stats_heading = tk.Label(
+
+    stats_frame,
+
+    text="Hospital Statistics",
+
+    bg="white",
+
+    font=("Arial",24,"bold")
+
+)
+
+stats_heading.pack(
+    pady=25
+)
 
 
 stats_label = tk.Label(
+
     stats_frame,
-    text="",
-    font=("Arial",16),
+
     bg="white",
+
+    font=("Arial",16),
+
     justify="left"
+
 )
 
-stats_label.pack(pady=30)
+stats_label.pack(
+    pady=30
+)
 
 
 def update_statistics():
 
-    total = len(get_all_patients())
+    response = requests.get(
+
+        f"{API_URL}/all-patients"
+
+    )
+
+    if response.status_code != 200:
+
+        return
+
+    data = response.json()
+
+    total = len(data["patients"])
 
     stats_label.config(
+
         text=f"""
 
-Total Registered Patients : {total}
+Total Registered Patients
 
-Database Status : Connected
+{total}
 
-Hospital System : Running
+Database Status
+
+Connected
+
+QueueCare API
+
+Online
 
 """
+
     )
 
 
@@ -865,104 +1328,49 @@ def show_stats():
     update_statistics()
 
     stats_frame.pack(
+
         fill="both",
+
         expand=True
+
     )
 
-
-# ==========================================
-# Delete Selected Patient
-# ==========================================
-
-def delete_selected():
-
-    selected = patient_table.focus()
-
-    if not selected:
-
-        messagebox.showerror(
-            "Error",
-            "Please select a patient."
-        )
-
-        return
-
-    values = patient_table.item(selected)["values"]
-
-    answer = messagebox.askyesno(
-        "Delete",
-        f"Delete patient {values[1]}?"
-    )
-
-    if not answer:
-        return
-
-    delete_patient(values[0])
-
-    load_patients()
-
-    messagebox.showinfo(
-        "Deleted",
-        "Patient deleted successfully."
-    )
-
-
-delete_button = tk.Button(
-
-    patients_frame,
-
-    text="Delete Selected",
-
-    bg="#F44336",
-
-    fg="white",
-
-    font=("Arial",12,"bold"),
-
-    command=delete_selected
-
-)
-
-delete_button.pack(
-    pady=10
-)
-
-
-# ==========================================
-# Status Bar
-# ==========================================
+    # ============================================
+# STATUS BAR
+# ============================================
 
 status = tk.Label(
 
     root,
 
-    text="Hospital Management System Ready",
+    text="QueueCare Hospital Management System",
 
     bd=1,
 
     relief=tk.SUNKEN,
 
-    anchor="w",
-
-    bg="#DDDDDD"
+    anchor="w"
 
 )
 
 status.pack(
+
     side="bottom",
+
     fill="x"
+
 )
 
 
-# ==========================================
-# Default Page
-# ==========================================
+# ============================================
+# START PAGE
+# ============================================
 
 show_register()
 
 
-# ==========================================
-# Start Program
-# ==========================================
+# ============================================
+# START APPLICATION
+# ============================================
 
 root.mainloop()
